@@ -25,13 +25,13 @@ def _numpy(value: Any) -> np.ndarray:
     return np.asarray(value)
 
 
-def _single_batch(value: Any, *, name: str) -> np.ndarray:
+def _single_batch_time(value: Any, *, name: str) -> np.ndarray:
     array = _numpy(value)
     if array.ndim == 0:
         raise ValueError(f"{name} must have at least one dimension, got shape {array.shape}")
-    if array.shape[0] == 1 and array.ndim >= 2:
+    if array.ndim >= 3 and array.shape[0] == 1 and array.shape[1] == 1:
         return array
-    return array[None]
+    return array[None, None]
 
 
 def encode_observation(observation: dict, instruction: str) -> dict[str, Any]:
@@ -42,18 +42,24 @@ def encode_observation(observation: dict, instruction: str) -> dict[str, Any]:
         raise ValueError(f"robot/qpos must have shape (14,) or (1, 14), got {qpos.shape}")
 
     return {
-        "state.left_arm": qpos[0:6][None],
-        "state.left_gripper": qpos[6:7][None],
-        "state.right_arm": qpos[7:13][None],
-        "state.right_gripper": qpos[13:14][None],
-        "video.front": _single_batch(_lookup(observation, "sensor/cam_high/color"), name="cam_high"),
-        "video.left_wrist": _single_batch(
-            _lookup(observation, "sensor/cam_left_wrist/color"), name="cam_left_wrist"
-        ),
-        "video.right_wrist": _single_batch(
-            _lookup(observation, "sensor/cam_right_wrist/color"), name="cam_right_wrist"
-        ),
-        "annotation.human.task_description": [str(instruction)],
+        "state": {
+            "left_arm": qpos[0:6][None, None],
+            "left_gripper": qpos[6:7][None, None],
+            "right_arm": qpos[7:13][None, None],
+            "right_gripper": qpos[13:14][None, None],
+        },
+        "video": {
+            "front": _single_batch_time(
+                _lookup(observation, "sensor/cam_high/color"), name="cam_high"
+            ),
+            "left_wrist": _single_batch_time(
+                _lookup(observation, "sensor/cam_left_wrist/color"), name="cam_left_wrist"
+            ),
+            "right_wrist": _single_batch_time(
+                _lookup(observation, "sensor/cam_right_wrist/color"), name="cam_right_wrist"
+            ),
+        },
+        "language": {"annotation.human.task_description": [[str(instruction)]]},
     }
 
 

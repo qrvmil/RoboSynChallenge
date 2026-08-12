@@ -21,24 +21,18 @@ def test_encode_observation_maps_exact_cobotmagic_modalities() -> None:
 
     encoded = encode_observation(_observation(), "Click the bell")
 
-    assert set(encoded) == {
-        "state.left_arm",
-        "state.left_gripper",
-        "state.right_arm",
-        "state.right_gripper",
-        "video.front",
-        "video.left_wrist",
-        "video.right_wrist",
-        "annotation.human.task_description",
-    }
-    np.testing.assert_array_equal(encoded["state.left_arm"], [[0, 1, 2, 3, 4, 5]])
-    np.testing.assert_array_equal(encoded["state.left_gripper"], [[6]])
-    np.testing.assert_array_equal(encoded["state.right_arm"], [[7, 8, 9, 10, 11, 12]])
-    np.testing.assert_array_equal(encoded["state.right_gripper"], [[13]])
-    np.testing.assert_array_equal(encoded["video.front"], _observation()["sensor"]["cam_high"]["color"][None])
-    np.testing.assert_array_equal(encoded["video.left_wrist"], _observation()["sensor"]["cam_left_wrist"]["color"][None])
-    np.testing.assert_array_equal(encoded["video.right_wrist"], _observation()["sensor"]["cam_right_wrist"]["color"][None])
-    assert encoded["annotation.human.task_description"] == ["Click the bell"]
+    assert set(encoded) == {"video", "state", "language"}
+    assert set(encoded["state"]) == {"left_arm", "left_gripper", "right_arm", "right_gripper"}
+    assert set(encoded["video"]) == {"front", "left_wrist", "right_wrist"}
+    assert set(encoded["language"]) == {"annotation.human.task_description"}
+    np.testing.assert_array_equal(encoded["state"]["left_arm"], [[[0, 1, 2, 3, 4, 5]]])
+    np.testing.assert_array_equal(encoded["state"]["left_gripper"], [[[6]]])
+    np.testing.assert_array_equal(encoded["state"]["right_arm"], [[[7, 8, 9, 10, 11, 12]]])
+    np.testing.assert_array_equal(encoded["state"]["right_gripper"], [[[13]]])
+    np.testing.assert_array_equal(encoded["video"]["front"], _observation()["sensor"]["cam_high"]["color"][None, None])
+    np.testing.assert_array_equal(encoded["video"]["left_wrist"], _observation()["sensor"]["cam_left_wrist"]["color"][None, None])
+    np.testing.assert_array_equal(encoded["video"]["right_wrist"], _observation()["sensor"]["cam_right_wrist"]["color"][None, None])
+    assert encoded["language"]["annotation.human.task_description"] == [["Click the bell"]]
 
 
 def _action_response() -> tuple[dict[str, np.ndarray], dict]:
@@ -88,7 +82,7 @@ class _Model:
 
     def get_action(self, observation: dict):
         self.calls += 1
-        assert observation["annotation.human.task_description"] == ["Click the bell"]
+        assert observation["language"]["annotation.human.task_description"] == [["Click the bell"]]
         return _action_response()
 
 
