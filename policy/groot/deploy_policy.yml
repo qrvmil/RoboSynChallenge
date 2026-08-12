@@ -1,0 +1,21 @@
+policy_name: groot
+task_name: null
+setting: null
+model_name: null
+seed: 0
+max_episodes: 10
+max_steps: 361
+headless: true
+pytorch_device: cuda
+filter_dataset_saving: true
+eval_video_log: true
+eval_video_obs_keys:
+  - cam_high
+  - cam_right_wrist
+  - cam_left_wrist
+eval_reset_sync_steps: 1
+
+server_host: 127.0.0.1
+server_port: 5555
+server_timeout_ms: 120000
+execution_horizon: 13
