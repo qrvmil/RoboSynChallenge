@@ -25,13 +25,19 @@ def _numpy(value: Any) -> np.ndarray:
     return np.asarray(value)
 
 
-def _single_batch_time(value: Any, *, name: str) -> np.ndarray:
+def _video_batch_time(value: Any, *, name: str) -> np.ndarray:
     array = _numpy(value)
-    if array.ndim == 0:
-        raise ValueError(f"{name} must have at least one dimension, got shape {array.shape}")
-    if array.ndim >= 3 and array.shape[0] == 1 and array.shape[1] == 1:
-        return array
-    return array[None, None]
+    if array.ndim == 3:
+        array = array[None, None]
+    elif array.ndim == 4:
+        array = array[:, None]
+    elif array.ndim != 5:
+        raise ValueError(
+            f"{name} must have HWC, BHWC, or BTHWC shape, got {array.shape}"
+        )
+    if array.shape[-1] < 3:
+        raise ValueError(f"{name} must contain at least RGB channels, got {array.shape}")
+    return np.ascontiguousarray(array[..., :3], dtype=np.uint8)
 
 
 def encode_observation(observation: dict, instruction: str) -> dict[str, Any]:
@@ -49,13 +55,13 @@ def encode_observation(observation: dict, instruction: str) -> dict[str, Any]:
             "right_gripper": qpos[13:14][None, None],
         },
         "video": {
-            "front": _single_batch_time(
+            "front": _video_batch_time(
                 _lookup(observation, "sensor/cam_high/color"), name="cam_high"
             ),
-            "left_wrist": _single_batch_time(
+            "left_wrist": _video_batch_time(
                 _lookup(observation, "sensor/cam_left_wrist/color"), name="cam_left_wrist"
             ),
-            "right_wrist": _single_batch_time(
+            "right_wrist": _video_batch_time(
                 _lookup(observation, "sensor/cam_right_wrist/color"), name="cam_right_wrist"
             ),
         },

@@ -29,10 +29,26 @@ def test_encode_observation_maps_exact_cobotmagic_modalities() -> None:
     np.testing.assert_array_equal(encoded["state"]["left_gripper"], [[[6]]])
     np.testing.assert_array_equal(encoded["state"]["right_arm"], [[[7, 8, 9, 10, 11, 12]]])
     np.testing.assert_array_equal(encoded["state"]["right_gripper"], [[[13]]])
-    np.testing.assert_array_equal(encoded["video"]["front"], _observation()["sensor"]["cam_high"]["color"][None, None])
-    np.testing.assert_array_equal(encoded["video"]["left_wrist"], _observation()["sensor"]["cam_left_wrist"]["color"][None, None])
-    np.testing.assert_array_equal(encoded["video"]["right_wrist"], _observation()["sensor"]["cam_right_wrist"]["color"][None, None])
+    np.testing.assert_array_equal(encoded["video"]["front"], _observation()["sensor"]["cam_high"]["color"][None, None, ..., :3])
+    np.testing.assert_array_equal(encoded["video"]["left_wrist"], _observation()["sensor"]["cam_left_wrist"]["color"][None, None, ..., :3])
+    np.testing.assert_array_equal(encoded["video"]["right_wrist"], _observation()["sensor"]["cam_right_wrist"]["color"][None, None, ..., :3])
     assert encoded["language"]["annotation.human.task_description"] == [["Click the bell"]]
+
+
+def test_encode_observation_adds_only_time_axis_to_batched_rgba_cameras() -> None:
+    from policy.groot.deploy_policy import encode_observation
+
+    observation = _observation()
+    for camera in observation["sensor"].values():
+        camera["color"] = camera["color"][None]
+
+    encoded = encode_observation(observation, "Click the bell")
+
+    assert encoded["video"]["front"].shape == (1, 1, 2, 3, 3)
+    assert encoded["video"]["front"].dtype == np.uint8
+    np.testing.assert_array_equal(
+        encoded["video"]["front"], observation["sensor"]["cam_high"]["color"][:, None, ..., :3]
+    )
 
 
 def _action_response() -> tuple[dict[str, np.ndarray], dict]:
