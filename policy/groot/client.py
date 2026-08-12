@@ -93,4 +93,3 @@ class GrootPolicyClient:
         if self.socket is not None:
             self.socket.close(linger=0)
         self.context.term()
-

@@ -42,4 +42,3 @@ exec "$PYTHON_BIN" scripts/eval_policy.py \
   --setting "$SETTING" \
   --model_name "$CHECKPOINT_LABEL" \
   "${EXTRA_ARGS[@]}"
-

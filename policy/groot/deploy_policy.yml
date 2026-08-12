@@ -19,4 +19,3 @@ server_host: 127.0.0.1
 server_port: 5555
 server_timeout_ms: 120000
 execution_horizon: 13
-
