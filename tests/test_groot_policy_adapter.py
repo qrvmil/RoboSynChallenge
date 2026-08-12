@@ -122,3 +122,36 @@ def test_eval_executes_chunk_and_stops_on_truncation(truncate_at, expected_steps
     assert int(info["elapsed_steps"].item()) == expected_steps
     assert bool(truncated.any()) is (truncate_at is not None)
     assert observation["robot"]["qpos"].shape == (14,)
+
+
+def test_get_model_rejects_unreachable_server(monkeypatch) -> None:
+    import policy.groot.client as client_module
+    from policy.groot.deploy_policy import get_model
+
+    class UnreachableClient:
+        def __init__(self, host, port, timeout_ms):
+            self.args = (host, port, timeout_ms)
+
+        def ping(self):
+            return False
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(client_module, "GrootPolicyClient", UnreachableClient)
+    with pytest.raises(RuntimeError, match="unreachable at 127.0.0.1:5555"):
+        get_model({"server_host": "127.0.0.1", "server_port": 5555, "server_timeout_ms": 25})
+
+
+def test_reset_model_calls_remote_reset() -> None:
+    from policy.groot.deploy_policy import reset_model
+
+    class Model:
+        reset_calls = 0
+
+        def reset(self):
+            self.reset_calls += 1
+
+    model = Model()
+    reset_model(model)
+    assert model.reset_calls == 1

@@ -125,3 +125,21 @@ def eval(env: Any, model: Any, obs: dict) -> tuple[Any, Any, Any]:
         if _is_true(truncated):
             break
     return final_obs, info, truncated
+
+
+def get_model(usr_args: dict) -> Any:
+    from .client import GrootPolicyClient
+
+    host = str(usr_args.get("server_host", "127.0.0.1"))
+    port = int(usr_args.get("server_port", 5555))
+    timeout_ms = int(usr_args.get("server_timeout_ms", 120000))
+    client = GrootPolicyClient(host, port, timeout_ms)
+    client.execution_horizon = int(usr_args.get("execution_horizon", 13))
+    if not client.ping():
+        client.close()
+        raise RuntimeError(f"GR00T policy server is unreachable at {host}:{port}")
+    return client
+
+
+def reset_model(model: Any) -> None:
+    model.reset()
